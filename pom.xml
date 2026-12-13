@@ -16,13 +16,13 @@
     <javafx.builder.version>27.0.0</javafx.builder.version>
     <maven.compiler.release>25</maven.compiler.release>
     <main.class>com.sosuisha.main.Launcher</main.class>
-    <jooq.version>3.21.9</jooq.version>
+    <jooq.version>3.21.10</jooq.version>
     <atlantafx.version>3.0.0</atlantafx.version>
     <ikonli.version>12.4.0</ikonli.version>
-    <sqlite.jdbc.version>3.54.1.0</sqlite.jdbc.version>
+    <sqlite.jdbc.version>3.55.0.0</sqlite.jdbc.version>
     <jspecify.version>1.0.1</jspecify.version>
-    <errorprone.version>2.52.0</errorprone.version>
-    <nullaway.version>0.14.3</nullaway.version>
+    <errorprone.version>2.53.0</errorprone.version>
+    <nullaway.version>0.14.4</nullaway.version>
     <!-- Extra options for the test JVMs, passed on the command line as
          -Dtest.jvm.options=... (for example the native-image tracing agent).
          Empty by default. -->
@@ -98,7 +98,7 @@
            missing. jOOQ itself does not need it at runtime here. -->
       <groupId>jakarta.xml.bind</groupId>
       <artifactId>jakarta.xml.bind-api</artifactId>
-      <version>4.0.5</version>
+      <version>4.0.6</version>
       <scope>provided</scope>
     </dependency>
     <dependency>
@@ -161,7 +161,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-        <version>3.6.1</version>
+        <version>3.7.0</version>
         <configuration>
           <!-- Test classes run in parallel across forked JVMs. TestFX needs
                one JavaFX toolkit per JVM, so in-JVM parallelism is not safe. -->
@@ -287,7 +287,7 @@
         <dependency>
           <groupId>us.hebi.graalvm</groupId>
           <artifactId>jfx-static-feature</artifactId>
-          <version>1.1.1</version>
+          <version>1.4</version>
         </dependency>
         <dependency>
           <groupId>us.hebi.graalvm</groupId>
@@ -301,7 +301,7 @@
           <plugin>
             <groupId>org.graalvm.buildtools</groupId>
             <artifactId>native-maven-plugin</artifactId>
-            <version>1.1.18</version>
+            <version>1.1.21</version>
             <extensions>true</extensions>
             <executions>
               <execution>

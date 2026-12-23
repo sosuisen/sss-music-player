@@ -7,7 +7,7 @@ TDDの作業用todoリスト（使い捨て）。
 
 ## m4aの再生の失敗（#30）
 
-- [ ] JAADが実行時例外を投げるm4aの変換は、`IOException`で失敗する（WavConverter）
+- [x] JAADが実行時例外を投げるm4aの変換は、`IOException`で失敗する（WavConverter）
 - [ ] 3GPPの録音年のタグ（`yrrc`）とiTunesのタグの両方を持つm4aを、WAVに変換する（WavConverter）
 - [ ] 変換のために直した一時コピーは残らず、元のファイルは変わらない（WavConverter）
 

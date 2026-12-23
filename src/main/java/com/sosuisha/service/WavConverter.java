@@ -68,6 +68,10 @@ public class WavConverter {
             }
         } catch (UnsupportedAudioFileException e) {
             throw new IOException(e.getMessage(), e);
+        } catch (RuntimeException e) {
+            // JAAD throws unchecked exceptions, such as NullPointerException,
+            // for some files.
+            throw new IOException("The file is broken or not supported", e);
         }
     }
 

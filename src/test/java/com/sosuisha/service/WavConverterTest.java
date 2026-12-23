@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -58,6 +59,25 @@ class WavConverterTest {
         var broken = Files.write(folder.resolve("broken.m4a"), bytes);
 
         assertThrows(IOException.class, () -> new WavConverter(folder).toWav(broken));
+    }
+
+    // JAAD fails to read the year box when the file also has iTunes tags.
+    @Test
+    @DisplayName("3GPPの録音年とiTunesのタグの両方を持つm4aを、録音年がないときと同じWAVに変換する")
+    void converts_an_m4a_with_a_3gpp_recording_year_and_itunes_tags_to_the_same_wav_as_without_the_year()
+        throws Exception {
+        var folder = Files.createTempDirectory(
+            Files.createDirectories(Path.of("target/wav-test")), "year"
+        );
+        var plain = Path.of("src/test/resources/id3/tagged.m4a");
+        var withYear = Files.write(
+            folder.resolve("year.m4a"), addRecordingYear(Files.readAllBytes(plain))
+        );
+        var converter = new WavConverter(folder);
+
+        var wav = converter.toWav(withYear);
+
+        assertEquals(-1, Files.mismatch(converter.toWav(plain), wav));
     }
 
     @Test
@@ -118,5 +138,21 @@ class WavConverterTest {
             () -> assertTrue(Files.exists(open)),
             () -> assertFalse(Files.exists(closed))
         );
+    }
+
+    // Adds the 3GPP year box (yrrc) to the end of the user data box (udta) in
+    // the movie box (moov). In tagged.m4a, moov is the last box and udta is the
+    // last box in it, so the new box goes to the end of the file.
+    private static byte[] addRecordingYear(byte[] m4a) {
+        var text = new String(m4a, StandardCharsets.ISO_8859_1);
+        var year = ByteBuffer.allocate(14).putInt(14)
+            .put("yrrc".getBytes(StandardCharsets.ISO_8859_1)).putInt(0).putShort((short) 2015);
+        var result = ByteBuffer.allocate(m4a.length + 14).put(m4a).put(year.array());
+        for (var parent : List.of("moov", "udta")) {
+            // The size of a box is the 4 bytes before its type.
+            var size = text.indexOf(parent) - 4;
+            result.putInt(size, result.getInt(size) + 14);
+        }
+        return result.array();
     }
 }

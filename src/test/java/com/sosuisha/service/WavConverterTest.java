@@ -1,6 +1,7 @@
 package com.sosuisha.service;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -78,6 +79,27 @@ class WavConverterTest {
         var wav = converter.toWav(withYear);
 
         assertEquals(-1, Files.mismatch(converter.toWav(plain), wav));
+    }
+
+    @Test
+    @DisplayName("録音年を持つm4aを変換すると、専用フォルダにはWAVだけが残り、元のm4aは変わらない")
+    void converting_an_m4a_with_a_recording_year_leaves_only_the_wav_and_keeps_the_source()
+        throws Exception {
+        var parent = Files.createTempDirectory(
+            Files.createDirectories(Path.of("target/wav-test")), "year-copy"
+        );
+        var original = addRecordingYear(
+            Files.readAllBytes(Path.of("src/test/resources/id3/tagged.m4a"))
+        );
+        var source = Files.write(parent.resolve("year.m4a"), original);
+        var folder = parent.resolve("sss-music-player");
+
+        var wav = new WavConverter(folder).toWav(source);
+
+        assertArrayEquals(original, Files.readAllBytes(source));
+        try (var left = Files.list(folder)) {
+            assertEquals(List.of(wav), left.toList());
+        }
     }
 
     @Test

@@ -55,6 +55,23 @@ public class WavConverter {
      */
     public Path toWav(Path source) throws IOException {
         Objects.requireNonNull(source, "source must not be null");
+        var year = RecordingYearBox.findIn(source);
+        if (year.isEmpty()) { return decode(source); }
+        var copy = copyToFolder(source);
+        year.get().hideIn(copy);
+        return decode(copy);
+    }
+
+    // Copies only the content. A copy of a read-only file must be writable.
+    private Path copyToFolder(Path source) throws IOException {
+        var copy = Files.createTempFile(Files.createDirectories(folder), "", ".m4a");
+        try (var out = Files.newOutputStream(copy)) {
+            Files.copy(source, out);
+        }
+        return copy;
+    }
+
+    private Path decode(Path source) throws IOException {
         try (var encoded = AudioSystem.getAudioInputStream(source.toFile())) {
             var from = encoded.getFormat();
             var pcm = new AudioFormat(

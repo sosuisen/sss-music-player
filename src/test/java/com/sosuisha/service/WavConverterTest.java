@@ -4,9 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.FileInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -40,6 +43,21 @@ class WavConverterTest {
             // exactly 44100 frames.
             () -> assertTrue(file.getFrameLength() >= 44100, "frames: " + file.getFrameLength())
         );
+    }
+
+    @Test
+    @DisplayName("曲の情報（moov）がないm4aの変換は、IOExceptionで失敗する")
+    void converting_an_m4a_without_the_movie_box_fails_with_an_io_exception() throws Exception {
+        var folder = Files.createTempDirectory(
+            Files.createDirectories(Path.of("target/wav-test")), "no-moov"
+        );
+        var bytes = Files.readAllBytes(Path.of("src/test/resources/id3/tagged.m4a"));
+        var moov = new String(bytes, StandardCharsets.ISO_8859_1).indexOf("moov");
+        // Readers skip a box of the type "free".
+        System.arraycopy("free".getBytes(StandardCharsets.ISO_8859_1), 0, bytes, moov, 4);
+        var broken = Files.write(folder.resolve("broken.m4a"), bytes);
+
+        assertThrows(IOException.class, () -> new WavConverter(folder).toWav(broken));
     }
 
     @Test

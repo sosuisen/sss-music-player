@@ -55,6 +55,27 @@ public class WavConverter {
      */
     public Path toWav(Path source) throws IOException {
         Objects.requireNonNull(source, "source must not be null");
+        var year = RecordingYearBox.findIn(source);
+        if (year.isEmpty()) { return decode(source); }
+        var copy = copyToFolder(source);
+        try {
+            year.get().hideIn(copy);
+            return decode(copy);
+        } finally {
+            tryDelete(copy);
+        }
+    }
+
+    // Copies only the content. A copy of a read-only file must be writable.
+    private Path copyToFolder(Path source) throws IOException {
+        var copy = Files.createTempFile(Files.createDirectories(folder), "", ".m4a");
+        try (var out = Files.newOutputStream(copy)) {
+            Files.copy(source, out);
+        }
+        return copy;
+    }
+
+    private Path decode(Path source) throws IOException {
         try (var encoded = AudioSystem.getAudioInputStream(source.toFile())) {
             var from = encoded.getFormat();
             var pcm = new AudioFormat(
@@ -68,11 +89,15 @@ public class WavConverter {
             }
         } catch (UnsupportedAudioFileException e) {
             throw new IOException(e.getMessage(), e);
+        } catch (RuntimeException e) {
+            // JAAD throws unchecked exceptions, such as NullPointerException,
+            // for some files.
+            throw new IOException("The file is broken or not supported", e);
         }
     }
 
     /**
-     * Deletes the temporary WAV files left in the folder. Call it at startup,
+     * Deletes the temporary files left in the folder. Call it at startup,
      * before any file is converted. A file that another program keeps open
      * stays. See ADR 006.
      *

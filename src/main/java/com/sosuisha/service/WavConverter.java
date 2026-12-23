@@ -58,8 +58,12 @@ public class WavConverter {
         var year = RecordingYearBox.findIn(source);
         if (year.isEmpty()) { return decode(source); }
         var copy = copyToFolder(source);
-        year.get().hideIn(copy);
-        return decode(copy);
+        try {
+            year.get().hideIn(copy);
+            return decode(copy);
+        } finally {
+            tryDelete(copy);
+        }
     }
 
     // Copies only the content. A copy of a read-only file must be writable.
@@ -93,7 +97,7 @@ public class WavConverter {
     }
 
     /**
-     * Deletes the temporary WAV files left in the folder. Call it at startup,
+     * Deletes the temporary files left in the folder. Call it at startup,
      * before any file is converted. A file that another program keeps open
      * stays. See ADR 006.
      *

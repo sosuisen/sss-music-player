@@ -12,13 +12,11 @@ import java.util.Optional;
 /**
  * The 3GPP recording year box ({@code moov/udta/yrrc}) of an mp4 file.
  * JAAD 0.9.4 throws a ClassCastException for a file that has this box and
- * iTunes tags. See ADR 005.
+ * iTunes tags. See issue 30.
  */
 final class RecordingYearBox {
     // A box starts with its size (4 bytes) and its type (4 bytes).
     private static final int HEADER_SIZE = 8;
-    // The size 1 means that the real size (8 bytes) follows the type.
-    private static final int LARGE_HEADER_SIZE = 16;
 
     private record Box(long start, long contentStart, long end) {
     }
@@ -54,28 +52,21 @@ final class RecordingYearBox {
         throws IOException {
         var start = parent.contentStart();
         while (parent.end() - start >= HEADER_SIZE) {
-            var header = read(channel, start, HEADER_SIZE);
+            var header = readHeader(channel, start);
             var size = Integer.toUnsignedLong(header.getInt());
-            var headerSize = HEADER_SIZE;
-            if (size == 1 && parent.end() - start >= LARGE_HEADER_SIZE) {
-                size = read(channel, start + HEADER_SIZE, Long.BYTES).getLong();
-                headerSize = LARGE_HEADER_SIZE;
-            } else if (size == 0) {
-                // The size 0 means that the box goes on to the end.
-                size = parent.end() - start;
-            }
-            if (size < headerSize || size > parent.end() - start) { return Optional.empty(); }
+            // Such a size is a broken box or a rare form of the size. The boxes
+            // after it are not searched.
+            if (size < HEADER_SIZE || size > parent.end() - start) { return Optional.empty(); }
             if (StandardCharsets.ISO_8859_1.decode(header).toString().equals(type)) {
-                return Optional.of(new Box(start, start + headerSize, start + size));
+                return Optional.of(new Box(start, start + HEADER_SIZE, start + size));
             }
             start += size;
         }
         return Optional.empty();
     }
 
-    private static ByteBuffer read(FileChannel channel, long position, int length)
-        throws IOException {
-        var buffer = ByteBuffer.allocate(length);
+    private static ByteBuffer readHeader(FileChannel channel, long position) throws IOException {
+        var buffer = ByteBuffer.allocate(HEADER_SIZE);
         while (buffer.hasRemaining()) {
             if (channel.read(buffer, position + buffer.position()) < 0) {
                 throw new EOFException("The file ended while a box was read");
